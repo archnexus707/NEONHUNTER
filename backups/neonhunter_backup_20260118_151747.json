@@ -1,0 +1,14 @@
+{
+  "timestamp": "20260118_151747",
+  "target": "http://164.68.104.177:5003/dashboard",
+  "results": [],
+  "stats": {
+    "requests_sent": 12,
+    "requests_success": 0,
+    "errors": 0,
+    "warnings": 0,
+    "critical_findings": 0,
+    "high_findings": 0,
+    "medium_findings": 0,
+    "low_findings": 0,
+    "start_time": 

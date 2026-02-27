@@ -848,9 +848,18 @@ class AdvancedNeonHunter:
         self.root = root
         self.root.title("⚡ NEONHUNTER v3.5 - Ultimate Bug Bounty Suite ⚡")
         self.root.configure(bg='#000000')
-        self.root.geometry("1600x950")
-        self.root.minsize(1400, 800)
-        
+        self.root.geometry("1280x720")
+        try:
+            self.root.minsize(1280, 720)
+            self.root.maxsize(1280, 720)
+            self.root.resizable(False, False)
+        except Exception:
+            pass
+        try:
+            self.apply_compact_ui()
+        except Exception:
+            pass
+        self.root.minsize(1280, 720)
         # Initialize all variables first
         self.initialize_variables()
         
@@ -3528,6 +3537,160 @@ Target: {self.target_entry.get()}
                 self.blind_server.shutdown()
             
             self.root.destroy()
+
+
+# === Emergency compatibility patch (auto-added) ===
+# Guarantees required methods exist even if earlier merges/edits removed them.
+def _neon__get_local_ip(self):
+    try:
+        import socket
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+def _neon__process_queue(self):
+    """Process queued UI log messages safely."""
+    try:
+        import tkinter as tk
+    except Exception:
+        tk = None
+
+    # If UI isn't ready yet, just reschedule.
+    try:
+        root = getattr(self, "root", None)
+    except Exception:
+        root = None
+
+    try:
+        q = getattr(self, "log_queue", None)
+        log_text = getattr(self, "log_text", None)
+    except Exception:
+        q = None
+        log_text = None
+
+    # Drain the queue if possible.
+    try:
+        if q is not None and log_text is not None:
+            while True:
+                try:
+                    msg, tag = q.get_nowait()
+                except Exception:
+                    break
+
+                try:
+                    if tk is not None:
+                        log_text.insert(tk.END, msg, tag)
+                        log_text.see(tk.END)
+                    else:
+                        log_text.insert("end", msg)
+                except Exception:
+                    # If insertion fails, stop trying to touch the widget.
+                    break
+    finally:
+        # Keep the pump running
+        try:
+            if root is not None:
+                root.after(100, self.process_queue)
+        except Exception:
+            pass
+
+try:
+    # Attach fallbacks only if missing
+    if 'AdvancedNeonHunter' in globals():
+        if not hasattr(AdvancedNeonHunter, 'get_local_ip'):
+            AdvancedNeonHunter.get_local_ip = _neon__get_local_ip
+        if not hasattr(AdvancedNeonHunter, 'process_queue'):
+            AdvancedNeonHunter.process_queue = _neon__process_queue
+except Exception:
+    pass
+
+
+# === Compact UI patch (1280x720 + smaller fonts) ===
+def _neon__apply_compact_ui(self):
+    # Make the UI fit cleanly in 1280x720:
+    # - Smaller global fonts
+    # - Smaller ttk paddings / Treeview rowheight
+    # - Conservative scaling for high-DPI Windows
+    try:
+        import tkinter.font as tkfont
+        from tkinter import ttk
+    except Exception:
+        return
+
+    root = getattr(self, "root", None)
+    if root is None:
+        return
+
+    # Keep Tk scaling sane on Windows (some setups default to huge scaling)
+    try:
+        root.tk.call("tk", "scaling", 1.0)
+    except Exception:
+        pass
+
+    # Global named fonts (affects most widgets)
+    named = [
+        ("TkDefaultFont", 9, "Segoe UI", None),
+        ("TkTextFont", 9, "Segoe UI", None),
+        ("TkMenuFont", 9, "Segoe UI", None),
+        ("TkHeadingFont", 9, "Segoe UI", "bold"),
+        ("TkFixedFont", 9, "Consolas", None),
+    ]
+    for name, size, family, weight in named:
+        try:
+            f = tkfont.nametofont(name)
+            f.configure(size=size)
+            if family:
+                f.configure(family=family)
+            if weight:
+                f.configure(weight=weight)
+        except Exception:
+            pass
+
+    # TTK styling (Treeview tends to look gigantic otherwise)
+    try:
+        style = ttk.Style(root)
+        style.configure(".", font=("Segoe UI", 9))
+        style.configure("TButton", padding=(8, 2))
+        style.configure("TEntry", padding=(6, 2))
+        style.configure("TCombobox", padding=(6, 2))
+        style.configure("TLabel", padding=(2, 1))
+        style.configure("Treeview", font=("Segoe UI", 9), rowheight=18)
+        style.configure("Treeview.Heading", font=("Segoe UI", 9, "bold"))
+        style.configure("TLabelframe.Label", font=("Segoe UI", 9, "bold"))
+    except Exception:
+        pass
+
+    # Best-effort pass over widgets with explicit font strings
+    import re as _re
+    def _walk(w):
+        for c in w.winfo_children():
+            yield c
+            yield from _walk(c)
+
+    for w in _walk(root):
+        try:
+            if "font" in w.keys():
+                cur = w.cget("font")
+                if isinstance(cur, str):
+                    m = _re.search(r"(\d{2})", cur)
+                    if m:
+                        size = int(m.group(1))
+                        if size >= 14:
+                            new_size = 10 if size <= 18 else 12
+                            new = _re.sub(r"\d{2}", str(new_size), cur, count=1)
+                            w.configure(font=new)
+        except Exception:
+            pass
+
+try:
+    if 'AdvancedNeonHunter' in globals() and not hasattr(AdvancedNeonHunter, 'apply_compact_ui'):
+        AdvancedNeonHunter.apply_compact_ui = _neon__apply_compact_ui
+except Exception:
+    pass
 
 if __name__ == "__main__":
     root = tk.Tk()
